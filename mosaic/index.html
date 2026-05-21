@@ -62,7 +62,7 @@
             bottom: 32px;
             left: 32px;
             z-index: 1000;
-            width: 360px;
+            width: min(360px, calc(100vw - 48px));
             background: rgba(12, 12, 12, .82);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
@@ -113,7 +113,6 @@
             border: 1px solid rgba(255, 255, 255, .1);
             border-radius: 7px;
             color: #aaa;
-            font-family: Georgia, serif;
             font-size: 13px;
             padding: 7px 13px;
             transition: color .2s;
@@ -153,12 +152,11 @@
             display: none;
             position: fixed;
             z-index: 9999;
-            width: 600px;
+            width: min(600px, 92vw);
             background: rgba(14, 14, 14, .95);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             color: #e8e8e8;
-            font-family: Georgia, 'Times New Roman', serif;
             padding: 18px 20px 16px;
             border-radius: 9px;
             border: 1px solid rgba(255, 220, 80, .35);
@@ -166,7 +164,7 @@
         }
 
         #info-popup h2 {
-            font-size: 50px;
+            font-size: clamp(24px, 5vw, 50px);
             font-weight: normal;
             color: #ffd95e;
             margin-bottom: 10px;
@@ -180,7 +178,7 @@
         }
 
         #info-popup p {
-            font-size: 15px;
+            font-size: min(15px, 1.5vw);
             line-height: 1.65;
             color: #bbb;
             margin-bottom: 14px;
