@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A Portrait in a Thousand Pieces</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #111;
+            font-family: Georgia, 'Times New Roman', serif;
+        }
+
+        #openseadragon {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        @keyframes tile-pulse {
+
+            0%,
+            100% {
+                border-color: rgba(255, 220, 80, .15);
+                box-shadow: 0 0 0px rgba(255, 220, 80, 0);
+                background: rgba(255, 220, 80, .03);
+            }
+
+            50% {
+                border-color: rgba(255, 220, 80, .9);
+                box-shadow: 0 0 100px 40px rgba(255, 200, 40, .7);
+                background: rgba(255, 220, 80, .13);
+            }
+        }
+
+        .gold {
+            font-weight: 900;
+            color: rgba(255, 220, 80);
+        }
+
+        .tile-hotspot {
+            pointer-events: none;
+            border: 2px solid rgba(255, 220, 80, .15);
+            animation: tile-pulse 2s ease-in-out infinite;
+        }
+
+        .tile-hires {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+        }
+
+        #description-panel {
+            position: fixed;
+            bottom: 32px;
+            left: 32px;
+            z-index: 1000;
+            width: 360px;
+            background: rgba(12, 12, 12, .82);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 10px;
+            padding: 22px 24px 18px;
+            color: #e8e8e8;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, .6);
+            transition: opacity .3s, transform .3s;
+        }
+
+        #description-panel.collapsed {
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+        }
+
+        #description-panel h1 {
+            font-size: 18px;
+            font-weight: normal;
+            letter-spacing: .03em;
+            color: #fff;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, .12);
+        }
+
+        #description-panel p {
+            font-size: 13.5px;
+            line-height: 1.7;
+            color: #bbb;
+            margin-bottom: 10px;
+        }
+
+        #description-panel p:last-of-type {
+            margin-bottom: 0;
+        }
+
+        #panel-toggle {
+            position: fixed;
+            bottom: 32px;
+            left: 32px;
+            z-index: 1001;
+            cursor: pointer;
+            background: rgba(12, 12, 12, .82);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 7px;
+            color: #aaa;
+            font-family: Georgia, serif;
+            font-size: 13px;
+            padding: 7px 13px;
+            transition: color .2s;
+
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(0);
+        }
+
+        #panel-toggle.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        #panel-toggle:hover {
+            color: #fff;
+        }
+
+        #panel-close {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: #666;
+            font-size: 16px;
+            line-height: 1;
+            padding: 2px 4px;
+        }
+
+        #panel-close:hover {
+            color: #ccc;
+        }
+
+        #info-popup {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            width: 600px;
+            background: rgba(14, 14, 14, .95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #e8e8e8;
+            font-family: Georgia, 'Times New Roman', serif;
+            padding: 18px 20px 16px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 220, 80, .35);
+            box-shadow: 0 6px 28px rgba(0, 0, 0, .75);
+        }
+
+        #info-popup h2 {
+            font-size: 60px;
+            font-weight: normal;
+            color: #ffd95e;
+            margin-bottom: 10px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid rgba(255, 220, 80, .2);
+            letter-spacing: .02em;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        #info-popup p {
+            font-size: 15px;
+            line-height: 1.65;
+            color: #bbb;
+            margin-bottom: 14px;
+            white-space: pre-wrap;
+        }
+
+        #info-close {
+            cursor: pointer;
+            background: rgba(255, 220, 80, .1);
+            border: 1px solid rgba(255, 220, 80, .4);
+            color: #ffd;
+            padding: 5px 13px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-family: sans-serif;
+        }
+
+        #info-close:hover {
+            background: rgba(255, 220, 80, .25);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="openseadragon"></div>
+
+    <div id="description-panel">
+        <button id="panel-close" title="Collapse">✕</button>
+        <h1 id="mosaic-title"></h1>
+        <div id="mosaic-description"></div>
+    </div>
+
+    <button id="panel-toggle">About</button>
+
+    <div id="info-popup">
+        <h2 id="info-title"></h2>
+        <p id="info-description"></p>
+        <button id="info-close">Close &amp; zoom out</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/openseadragon/build/openseadragon/openseadragon.min.js"></script>
+    <script>
+
+        const MOSAIC_TITLE = "A Portrait in a Thousand Pieces";
+        const MOSAIC_DESCRIPTION = ["This mosaic is composed of over 3,000 individual photographs. Each small image was colour-matched to its position in the original portrait, turning a sea of memories into a single coherent image: a reminder that small environmental actions can create big change.", "Certain tiles are <span class=\"gold\">highlighted in gold</span>: click any of them to reveal the original photograph and learn more about the moment it captures. Use the scroll wheel or pinch gesture to zoom in, and click anywhere on the background to return to the full view."];
+
+        document.getElementById("mosaic-title").textContent = MOSAIC_TITLE;
+        const descEl = document.getElementById("mosaic-description");
+        MOSAIC_DESCRIPTION.forEach(para => {
+            const p = document.createElement("p");
+            p.innerHTML = para;
+            descEl.appendChild(p);
+        });
+
+        const panel = document.getElementById("description-panel");
+        const panelToggle = document.getElementById("panel-toggle");
+        const panelClose = document.getElementById("panel-close");
+
+        panelClose.addEventListener("click", () => {
+            panel.classList.add("collapsed");
+            panelToggle.classList.add("visible");
+        });
+        panelToggle.addEventListener("click", () => {
+            panel.classList.remove("collapsed");
+            panelToggle.classList.remove("visible");
+        });
+
+        const viewer = OpenSeadragon({
+            id: "openseadragon",
+            showNavigator: true,
+            prefixUrl: "https://cdn.jsdelivr.net/npm/openseadragon/build/openseadragon/images/",
+            tileSources: "mosaic.dzi",
+            animationTime: .5,
+            maxZoomLevel: 30,
+        });
+
+        let specialTiles = [];
+        let tileSize = 0;
+        let activeTile = null;
+        let hiresOverlay = null;
+        let savedBounds = null;
+        let hotspotEls = [];
+
+        const popup = document.getElementById("info-popup");
+        const infoTitle = document.getElementById("info-title");
+        const infoDesc = document.getElementById("info-description");
+        const closeBtn = document.getElementById("info-close");
+
+        function imageRectToViewport(px, py, pw, ph) {
+            return viewer.viewport.imageToViewportRectangle(
+                new OpenSeadragon.Rect(px, py, pw, ph)
+            );
+        }
+
+        function positionPopup(vpRect) {
+            const tl = viewer.viewport.viewportToWindowCoordinates(
+                new OpenSeadragon.Point(vpRect.x + vpRect.width, vpRect.y)
+            );
+            const margin = 14, pw = 300;
+            let left = tl.x + margin;
+            let top = tl.y;
+            if (left + pw > window.innerWidth - 10) left = tl.x - pw - margin;
+            if (top < 10) top = 10;
+            if (top + 220 > window.innerHeight) top = window.innerHeight - 230;
+            popup.style.left = left + "px";
+            popup.style.top = top + "px";
+        }
+
+        function openTile(tile) {
+            closeActive();
+            activeTile = tile;
+            savedBounds = viewer.viewport.getBounds(true);
+
+            const vpRect = imageRectToViewport(tile.pixel_x, tile.pixel_y, tileSize, tileSize);
+            viewer.viewport.fitBounds(new OpenSeadragon.Rect(
+                vpRect.x - vpRect.width * .25,
+                vpRect.y - vpRect.height * .5,
+                vpRect.width * 2,
+                vpRect.height * 2
+            ), false);
+
+            const img = document.createElement("img");
+            img.src = "../" + tile.source_image;
+            img.className = "tile-hires";
+            hiresOverlay = img;
+            viewer.addOverlay({ element: img, location: vpRect });
+
+            infoTitle.innerHTML = `<a href="${tile.url}" target="_blank" rel="noopener noreferrer">${tile.title}</a>`;
+            infoDesc.textContent = tile.description;
+            popup.style.display = "block";
+
+            setTimeout(() => {
+                positionPopup(imageRectToViewport(tile.pixel_x, tile.pixel_y, tileSize, tileSize));
+            }, 550);
+        }
+
+        function closeActive() {
+            if (!activeTile) return;
+            if (hiresOverlay) { viewer.removeOverlay(hiresOverlay); hiresOverlay = null; }
+            popup.style.display = "none";
+            if (savedBounds) { viewer.viewport.fitBounds(savedBounds, false); savedBounds = null; }
+            activeTile = null;
+        }
+
+        closeBtn.addEventListener("click", closeActive);
+
+        viewer.addHandler("open", () => {
+            fetch("tile_map.json")
+                .then(r => r.json())
+                .then(data => {
+                    tileSize = data.tile_size;
+                    specialTiles = data.tiles;
+
+                    specialTiles.forEach(tile => {
+                        const el = document.createElement("div");
+                        el.className = "tile-hotspot";
+                        const vpRect = imageRectToViewport(tile.pixel_x, tile.pixel_y, tileSize, tileSize);
+                        viewer.addOverlay({ element: el, location: vpRect });
+                        hotspotEls.push(el);
+                    });
+                })
+                .catch(err => console.error("Could not load tile_map.json:", err));
+        });
+
+        viewer.addHandler("canvas-click", e => {
+            if (!e.quick) return;
+
+            const imagePt = viewer.viewport.viewportToImageCoordinates(
+                viewer.viewport.windowToViewportCoordinates(e.position)
+            );
+
+            const hit = specialTiles.findIndex(tile =>
+                imagePt.x >= tile.pixel_x && imagePt.x <= tile.pixel_x + tileSize &&
+                imagePt.y >= tile.pixel_y && imagePt.y <= tile.pixel_y + tileSize
+            );
+
+            if (hit !== -1) {
+                e.preventDefaultAction = true;
+                openTile(specialTiles[hit]);
+            } else if (activeTile) {
+                e.preventDefaultAction = true;
+                closeActive();
+            }
+        });
+
+        viewer.addHandler("canvas-move", e => {
+            if (!specialTiles.length) return;
+
+            const imagePt = viewer.viewport.viewportToImageCoordinates(
+                viewer.viewport.windowToViewportCoordinates(e.position)
+            );
+        });
+
+        viewer.addHandler("animation", () => {
+            if (!activeTile) return;
+            positionPopup(imageRectToViewport(
+                activeTile.pixel_x, activeTile.pixel_y, tileSize, tileSize
+            ));
+        });
+
+    </script>
+</body>
+
+</html>
